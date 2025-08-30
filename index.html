@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calcul TVA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f4f4f4;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .section {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="radio"] {
+            margin-right: 5px;
+        }
+        .rates {
+            display: flex;
+            justify-content: space-around;
+        }
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        #tva-result {
+            font-size: 18px;
+            text-align: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Calcul TVA</h1>
+        
+        <div class="section">
+            <label>Taux de TVA :</label>
+            <div class="rates">
+                <label><input type="radio" name="rate" value="0.20"> 20%</label>
+                <label><input type="radio" name="rate" value="0.10" checked> 10%</label>
+                <label><input type="radio" name="rate" value="0.055"> 5.5%</label>
+                <label><input type="radio" name="rate" value="0.021"> 2.1%</label>
+            </div>
+        </div>
+        
+        <div class="section">
+            <label for="ttc">PRIX TTC :</label>
+            <input type="number" id="ttc" step="0.01" placeholder="Saisir ou calculé">
+        </div>
+        
+        <div class="section">
+            <label for="ht">PRIX HT :</label>
+            <input type="number" id="ht" step="0.01" placeholder="Saisir ou calculé">
+        </div>
+        
+        <div id="tva-result">TVA : 0.00 €</div>
+    </div>
+
+    <script>
+        const rates = document.querySelectorAll('input[name="rate"]');
+        const ttcInput = document.getElementById('ttc');
+        const htInput = document.getElementById('ht');
+        const tvaResult = document.getElementById('tva-result');
+
+        let currentEditing = null;
+
+        // Get current rate
+        function getRate() {
+            const selected = document.querySelector('input[name="rate"]:checked');
+            return parseFloat(selected ? selected.value : 0.10);
+        }
+
+        // Calculate from HT
+        function calculateFromHT() {
+            const ht = parseFloat(htInput.value);
+            if (isNaN(ht) || ht === '') return;
+            const rate = getRate();
+            const tva = ht * rate;
+            const ttc = ht + tva;
+            ttcInput.value = ttc.toFixed(2);
+            tvaResult.textContent = `TVA : ${tva.toFixed(2)} €`;
+        }
+
+        // Calculate from TTC
+        function calculateFromTTC() {
+            const ttc = parseFloat(ttcInput.value);
+            if (isNaN(ttc) || ttc === '') return;
+            const rate = getRate();
+            const ht = ttc / (1 + rate);
+            const tva = ttc - ht;
+            htInput.value = ht.toFixed(2);
+            tvaResult.textContent = `TVA : ${tva.toFixed(2)} €`;
+        }
+
+        // Event listeners
+        htInput.addEventListener('focus', () => { currentEditing = 'ht'; });
+        ttcInput.addEventListener('focus', () => { currentEditing = 'ttc'; });
+
+        htInput.addEventListener('input', () => {
+            if (currentEditing === 'ht') {
+                ttcInput.value = ''; // Clear the other to indicate calculation
+                calculateFromHT();
+            }
+        });
+
+        ttcInput.addEventListener('input', () => {
+            if (currentEditing === 'ttc') {
+                htInput.value = ''; // Clear the other to indicate calculation
+                calculateFromTTC();
+            }
+        });
+
+        rates.forEach(rate => {
+            rate.addEventListener('change', () => {
+                if (currentEditing === 'ht' && htInput.value !== '') {
+                    calculateFromHT();
+                } else if (currentEditing === 'ttc' && ttcInput.value !== '') {
+                    calculateFromTTC();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
